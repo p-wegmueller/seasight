@@ -37,10 +37,10 @@ generic bundled calendar can easily be wrong for a production series.
 
 For Easter, the simplest path is usually to let X-13 handle the effect through
 the model specification. `seasight` exposes this through `include_easter`.
-The searches below use three default ARIMA specifications and skip the
-additional `fivebestmdl()` search and revision-history calculations to keep the
-vignette quick to build. Set `include_history_top_n` above zero for revision
-diagnostics in a full model review.
+Each example holds ARIMA at the first default specification while comparing
+calendar and engine choices. The examples skip the additional `fivebestmdl()`
+search and revision-history calculations. Increase `max_specs` and set
+`include_history_top_n` above zero for a full model review.
 
 ```{r easter-built-in}
 library(seasight)
@@ -53,7 +53,7 @@ res_easter <- auto_seasonal_analysis(
   include_easter = "auto",
   engine = "auto",
   use_fivebest = FALSE,
-  max_specs = 3,
+  max_specs = 1,
   include_history_top_n = 0
 )
 
@@ -96,7 +96,7 @@ res_td <- auto_seasonal_analysis(
   include_easter = "auto",
   engine = "auto",
   use_fivebest = FALSE,
-  max_specs = 3,
+  max_specs = 1,
   include_history_top_n = 0
 )
 
@@ -152,7 +152,7 @@ res_holiday <- auto_seasonal_analysis(
   include_easter = "auto",
   engine = "auto",
   use_fivebest = FALSE,
-  max_specs = 3,
+  max_specs = 1,
   include_history_top_n = 0
 )
 

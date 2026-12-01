@@ -2,6 +2,10 @@
 
 ## Review preparation
 
+- Bound calendar vignette searches and pass explicit limits through the
+  advanced decision wrapper to shorten full website builds.
+- Cover generated batch IDs, unsafe automatic transformations, and engine
+  metadata fallback when stored components are unavailable.
 - Evaluate vignette and README examples and display their computed output.
   Bound demonstration searches, reuse fitted results in reports, and align
   moving-holiday examples with simulated series covering the supplied dates.

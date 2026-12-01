@@ -27,10 +27,11 @@ This vignette digs deeper into three aspects of `seasight`:
 
 We keep working with `AirPassengers` for reproducibility, but the workflow
 is designed with official statistics in mind (National Accounts, STS, etc.).
-The searches below use three default ARIMA specifications and skip the
-additional `fivebestmdl()` search and revision-history calculations to keep the
-vignette quick to build. Set `include_history_top_n` above zero to compute
-revision diagnostics for the highest-ranked candidates.
+The ARIMA comparisons below use three default specifications; calendar
+examples hold ARIMA at the first default specification while comparing
+regressors and engines. All examples skip the additional `fivebestmdl()` search
+and revision-history calculations. Increase `max_specs` and set
+`include_history_top_n` above zero for a full model review.
 
 ## 1. Baselines: comparing against your current production model
 
@@ -201,7 +202,7 @@ res_td <- auto_seasonal_analysis(
   include_easter = "auto",
   engine         = "auto",
   use_fivebest   = FALSE,
-  max_specs      = 3,
+  max_specs      = 1,
   include_history_top_n = 0
 )
 
@@ -248,7 +249,7 @@ res_hol <- auto_seasonal_analysis(
   include_easter = "auto",
   engine        = "auto",
   use_fivebest  = FALSE,
-  max_specs     = 3,
+  max_specs     = 1,
   include_history_top_n = 0
 )
 res_hol$table[1, c("model_label", "with_td", "td_name", "QS_p", "LB_p")]
@@ -377,16 +378,19 @@ metrics for logging or custom reports.
 ### 3.3 Putting it together: a minimal decision wrapper
 
 In a production pipeline you might want a very compact decision summary
-per series. For example:
+per series. The wrapper forwards search controls through `...`; the example
+uses one ARIMA specification and skips revision history. For production use,
+choose those limits to suit the model review.
 
 ```{r decision-wrapper}
-sa_decision <- function(y, current_model = NULL, td_candidates = NULL) {
+sa_decision <- function(y, current_model = NULL, td_candidates = NULL, ...) {
   res <- auto_seasonal_analysis(
     y             = y,
     current_model = current_model,
     td_candidates = td_candidates,
     engine        = "auto",
-    include_easter = "auto"
+    include_easter = "auto",
+    ...
   )
   
   best_row <- res$table[1, ]
@@ -400,7 +404,10 @@ sa_decision <- function(y, current_model = NULL, td_candidates = NULL) {
   )
 }
 
-dec <- sa_decision(x, current_model = m_current, td_candidates = list(lenmonth = td_len))
+dec <- sa_decision(
+  x, current_model = m_current, td_candidates = list(lenmonth = td_len),
+  use_fivebest = FALSE, max_specs = 1, include_history_top_n = 0
+)
 dec$call_overall
 dec$do_not_adjust
 dec$switch_decision

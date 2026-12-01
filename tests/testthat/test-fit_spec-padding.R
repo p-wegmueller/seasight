@@ -195,3 +195,38 @@ test_that(".fit_spec returns the most recent fallback error when all fits fail",
   )
   expect_match(res[[1]]$err, "mock failure fallback-td", fixed = TRUE)
 })
+
+test_that(".fit_spec disables automatic transformation for unsafe values", {
+  state <- new.env(parent = emptyenv())
+  state$transforms <- character()
+  testthat::local_mocked_bindings(
+    seas = function(...) {
+      args <- list(...)
+      state$transforms <- c(state$transforms, args$transform.function)
+      structure(list(mock = TRUE), class = "seas")
+    },
+    .package = "seasonal"
+  )
+  values <- seq_len(24)
+  cases <- list(
+    positive = values,
+    zero = replace(values, 6, 0),
+    negative = replace(values, 6, -1),
+    missing = replace(values, 6, NA_real_),
+    infinite = replace(values, 6, Inf)
+  )
+
+  for (values in cases) {
+    fits <- seasight:::.fit_spec(
+      y = ts(values, start = c(2020, 1), frequency = 12),
+      arima_model = "(0 1 1)(0 1 1)",
+      transform_fun = "auto",
+      engine = "x11",
+      auto_outliers = FALSE,
+      include_easter_mode = "off"
+    )
+    expect_length(fits, 1L)
+  }
+
+  expect_identical(state$transforms, c("auto", rep("none", 4)))
+})

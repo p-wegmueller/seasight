@@ -212,8 +212,10 @@ In this section we sketch how the international recommendations from
 Part I can be operationalised with **seasight**. The examples use the
 classic `AirPassengers` series for illustration, but the same workflow
 is intended for production series in national accounts and short-term
-statistics. The examples use three default ARIMA specifications and skip the
-additional `fivebestmdl()` search. The first search computes revision history
+statistics. The ARIMA comparisons use three default specifications; calendar
+examples hold ARIMA at the first default specification while comparing
+regressors and engines. All examples skip the additional `fivebestmdl()` search.
+The first search computes revision history
 for its highest-ranked candidate; later examples skip that calculation to keep
 the vignette quick to build.
 
@@ -376,7 +378,7 @@ res_td <- auto_seasonal_analysis(
   use_fivebest   = FALSE,
   td_candidates  = td,
   include_easter = "auto",
-  max_specs      = 3,
+  max_specs      = 1,
   include_history_top_n = 0
 )
 ```
@@ -403,7 +405,7 @@ res_td2 <- auto_seasonal_analysis(
   use_fivebest   = FALSE,
   td_candidates  = td2,
   include_easter = "off",
-  max_specs      = 3,
+  max_specs      = 1,
   include_history_top_n = 0
 )
 ```
