@@ -38,6 +38,11 @@ metadata. If needed, authenticate with the GitHub CLI or set a valid
 `GITHUB_PAT` for that check only; package tests themselves should not depend on
 that token.
 
+Run the `pkgcheck` workflow manually from GitHub Actions when preparing a
+review or submission. Its `pkgcheck-results` artifact contains the raw check
+object and Markdown reports. It retains the full rOpenSci checks; R CMD check,
+coverage, lint and website workflows continue to run automatically.
+
 ## Style conventions
 
 - Place package code in `R/` and tests in `tests/testthat/`.
