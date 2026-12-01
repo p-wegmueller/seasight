@@ -17,7 +17,7 @@ test_that("seasonal-only policy returns explicit do-not-adjust when no seasonal 
   expect_equal(res$table$model_label, "DO_NOT_ADJUST")
 
   out <- tempfile(fileext = ".html")
-  report <- sa_report_html(res, outfile = out)
+  report <- suppressMessages(sa_report_html(res, outfile = out))
   expect_true(file.exists(out))
   expect_equal(report$report, out)
 })

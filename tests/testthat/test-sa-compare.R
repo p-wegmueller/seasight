@@ -27,7 +27,7 @@ test_that("sa_compare returns a self-contained comparison object", {
     class = "auto_seasonal_analysis"
   )
 
-  cmp <- sa_compare(res, current_model)
+  cmp <- suppressMessages(sa_compare(res, current_model))
 
   expect_s3_class(cmp, "seasight_sa_compare")
   expect_equal(cmp$decision, "KEEP_CURRENT_MODEL")

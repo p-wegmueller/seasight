@@ -6,7 +6,7 @@
 
 .coalesce_chr <- function(...) {
   xs <- list(...)
-  n  <- max(vapply(xs, length, 1L))
+  n  <- max(lengths(xs))
   out <- rep(NA_character_, n)
   for (x in xs) {
     if (is.null(x)) next

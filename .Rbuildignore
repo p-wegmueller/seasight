@@ -12,3 +12,4 @@
 ^README\.html$
 ^\.lintr$
 ^tests/testthat/Rplots\.pdf$
+^README\.Rmd$

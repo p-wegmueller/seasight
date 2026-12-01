@@ -12,7 +12,7 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
   echo = TRUE,
-  eval = FALSE
+  message = FALSE
 )
 ```
 
@@ -38,12 +38,18 @@ The automatic workflow combines the SEATS component check with QS, M7, IDS, resi
 
 ## Minimal inspection pattern
 
+This small example skips the additional `fivebestmdl()` search and
+revision-history calculations; it focuses on component availability.
+
 ```{r inspect-seats-component}
 library(seasight)
 library(seasonal)
 
 y <- AirPassengers
-res <- auto_seasonal_analysis(y, engine = "auto")
+res <- auto_seasonal_analysis(
+  y, engine = "auto", use_fivebest = FALSE, max_specs = 3,
+  include_history_top_n = 0
+)
 
 best_row <- res$table[1, ]
 best_row[, c("engine", "SEATS_has_seasonal", "QSori_p", "QS_p", "M7", "IDS")]

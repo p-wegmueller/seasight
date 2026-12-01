@@ -101,7 +101,7 @@ sa_batch_run <- function(series,
   n <- length(series)
   if (is.null(ids)) {
     ids <- names(series)
-    if (is.null(ids) || any(!nzchar(ids))) ids <- paste0("series", seq_len(n))
+    if (is.null(ids) || !all(nzchar(ids))) ids <- paste0("series", seq_len(n))
   }
   if (length(ids) != n) stop("`ids` must have the same length as `series`.", call. = FALSE)
 

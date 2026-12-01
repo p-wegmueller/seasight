@@ -11,14 +11,9 @@ vignette: >
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment  = "#>",
-  echo = TRUE,   # show code
-  eval = FALSE   # don't run code by default
+  echo = TRUE,
+  message = FALSE
 )
-
-# Keep examples running even if seasight is not installed yet when editing
-if (!requireNamespace("seasight", quietly = TRUE)) {
-  knitr::opts_chunk$set(eval = FALSE)
-}
 ```
 
 `seasight` provides tools to *see* seasonal adjustment more clearly.
@@ -113,10 +108,16 @@ below.
 `auto_seasonal_analysis()` searches over a grid of candidate X-13 specs and
 ranks them according to a composite score:
 
+To keep this example quick to build, we use three default ARIMA specifications
+and skip the additional `fivebestmdl()` search and revision-history calculations.
+Increase the grid and `include_history_top_n` for a full model review.
+
 ```{r auto-basic}
 res <- auto_seasonal_analysis(
   y                = x,
-  use_fivebest     = TRUE,
+  use_fivebest     = FALSE,
+  max_specs        = 3,
+  include_history_top_n = 0,
   include_easter   = "auto",
   td_usertype      = "td",
   engine           = "auto"   # let seasight choose between SEATS / X-11
@@ -134,7 +135,7 @@ The most important components are:
   A tibble with one row per candidate, including:
 
   ```{r auto-table}
-  head(res$table)
+  head(res$table[, c("model_label", "engine", "AICc", "QS_p", "LB_p")])
   ```
 
   Typical columns include:
@@ -167,20 +168,35 @@ user-supplied calendar regressors via `td_candidates`.
 A key design choice: the package does not ship country-specific calendars.
 Instead you can build generic regressors yourself and pass them in.
 
-```{r td-candidates, eval = FALSE}
-# Example: build a Diwali "pulse" regressor (quarterly here, for illustration)
+The holiday dates below fall outside the `AirPassengers` sample. We therefore
+use a simulated monthly series for 2018–2024 to demonstrate alignment and model
+fitting. It is an illustration, not an estimate of actual holiday effects.
+
+```{r td-candidates}
+set.seed(123)
+month <- seq_len(84)
+y_holiday <- ts(
+  exp(4 + 0.01 * month + 0.15 * sin(2 * pi * month / 12) + rnorm(84, sd = 0.03)),
+  start = c(2018, 1), frequency = 12
+)
+
 diwali_dates <- as.Date(c(
   "2018-11-07","2019-10-27","2020-11-14","2021-11-04",
   "2022-10-24","2023-11-12","2024-11-01"
 ))
 
 td <- build_user_xreg(
-  y = x,
+  y = y_holiday,
   holidays = list(diwali = list(dates = diwali_dates, start = -1, end = 1)),
   td_usertype = "holiday"
 )
 
-res_td <- auto_seasonal_analysis(x, td_candidates = td, engine = "auto")
+res_td <- auto_seasonal_analysis(
+  y_holiday, td_candidates = td, engine = "auto",
+  use_fivebest = FALSE, max_specs = 3,
+  include_history_top_n = 0
+)
+res_td$table[1, c("model_label", "with_td", "td_name", "QS_p", "LB_p")]
 ```
 
 For more realistic workflows (multiple TD candidates, baselines, and decision rules),
@@ -192,7 +208,7 @@ The winning model is in `res$best`:
 
 ```{r best-model}
 best <- res$best
-summary(best)
+summary(best)$coefficients
 ```
 
 You can use it like any other `seas` object:
@@ -239,7 +255,10 @@ should **keep** it or **switch** to the new best candidate.
 ```{r auto-with-current}
 res_with_baseline <- auto_seasonal_analysis(
   y             = x,
-  current_model = m_current
+  current_model = m_current,
+  use_fivebest  = FALSE,
+  max_specs     = 3,
+  include_history_top_n = 0
 )
 
 sa_should_switch(res_with_baseline)
@@ -265,11 +284,11 @@ reproducible default that is broadly aligned with Eurostat practice
 For documentation, review meetings or method reports you often want a
 self-contained HTML document:
 
-```{r html-report, eval = FALSE}
+```{r html-report}
 tmp_file <- tempfile(fileext = ".html")
 
 sa_report_html(
-  y             = x,
+  y             = res_with_baseline,
   current_model = m_current,
   title         = "AirPassengers – seasight demo",
   outfile       = tmp_file

@@ -254,12 +254,12 @@ test_that("seasonal-backed helpers run on a reference model", {
   expect_type(seasight:::.m7_stat(m), "double")
   expect_type(seasight:::.ids_flag(m), "character")
   expect_type(seasight:::.lb_p(m), "double")
-  expect_named(seasight:::.qs_on_sa_both(m), c("QS_p_x11", "QS_p_seats", "QS_p"))
+  expect_named(suppressMessages(seasight:::.qs_on_sa_both(m)), c("QS_p_x11", "QS_p_seats", "QS_p"))
   expect_named(
-    seasight:::.qs_original(m),
+    suppressMessages(seasight:::.qs_original(m)),
     c("QSori_p_x11", "QSori_p_seats", "QSori_p")
   )
-  expect_named(seasight:::.qs_x11_sma(m), "QS_p_x11_min_sma")
+  expect_named(suppressMessages(seasight:::.qs_x11_sma(m)), "QS_p_x11_min_sma")
   expect_true(seasight:::.engine_used(m) %in% c("seats", "x11", "unknown"))
   expect_true(is.na(seasight:::.seats_has_seasonal(m)) ||
     is.logical(seasight:::.seats_has_seasonal(m)))

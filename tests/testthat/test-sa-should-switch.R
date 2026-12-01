@@ -150,11 +150,11 @@ test_that("issue #51 keeps an identical incumbent model", {
     class = "auto_seasonal_analysis"
   )
 
-  assessment <- sa_should_switch(
+  assessment <- suppressMessages(sa_should_switch(
     res,
     current_model = current_model,
     details = TRUE
-  )
+  ))
 
   expect_equal(assessment$decision, "KEEP_CURRENT_MODEL")
   expect_match(assessment$reason, "same seasonally adjusted series")
@@ -172,7 +172,7 @@ test_that("automatic analysis stores comparable incumbent diagnostics", {
     outlier = NULL,
     transform.function = "log"
   )
-  res <- auto_seasonal_analysis(
+  res <- suppressMessages(auto_seasonal_analysis(
     AirPassengers,
     current_model = current_model,
     specs = "(0 1 1)(0 1 1)",
@@ -183,7 +183,7 @@ test_that("automatic analysis stores comparable incumbent diagnostics", {
     include_history_top_n = 0,
     transform_fun = "log",
     engine = "x11"
-  )
+  ))
 
   expect_s3_class(res$baseline$diagnostics, "tbl_df")
   expect_true(res$baseline$aicc_comparable)

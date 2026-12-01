@@ -11,18 +11,21 @@ template:
       <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script>
       <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script>
 
+development:
+  mode: auto
+
 home:
   title: "seasight"
   description: "Tools for automated seasonal adjustment diagnostics, model selection and HTML reporting built on top of X-13ARIMA-SEATS (via the seasonal package)."
 
 navbar:
   structure:
-    left: [home, reference, articles, news]
+    left: [intro, reference, articles, news]
     right: [github]
   components:
-    home:
-      text: Home
-      href: index.html
+    intro:
+      text: Get started
+      href: articles/seasight-getting-started.html
     reference:
       text: Reference
       href: reference/index.html

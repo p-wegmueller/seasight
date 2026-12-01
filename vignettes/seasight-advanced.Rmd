@@ -12,13 +12,9 @@ vignette: >
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment  = "#>",
-  echo = TRUE,   # show code
-  eval = FALSE   # don't run code by default
+  echo = TRUE,
+  message = FALSE
 )
-
-if (!requireNamespace("seasight", quietly = TRUE)) {
-  knitr::opts_chunk$set(eval = FALSE)
-}
 ```
 
 This vignette digs deeper into three aspects of `seasight`:
@@ -31,6 +27,10 @@ This vignette digs deeper into three aspects of `seasight`:
 
 We keep working with `AirPassengers` for reproducibility, but the workflow
 is designed with official statistics in mind (National Accounts, STS, etc.).
+The searches below use three default ARIMA specifications and skip the
+additional `fivebestmdl()` search and revision-history calculations to keep the
+vignette quick to build. Set `include_history_top_n` above zero to compute
+revision diagnostics for the highest-ranked candidates.
 
 ## 1. Baselines: comparing against your current production model
 
@@ -51,7 +51,7 @@ x <- AirPassengers
 m_current <- seas(
     x,
     x11        = "",
-    regression = c("td", "easter"),
+    regression.variables = c("td", "easter[8]"),
     arima.model = c(0, 1, 1, 0, 1, 1)
 )
 
@@ -64,7 +64,9 @@ We now run the automatic analysis **with** this baseline:
 res <- auto_seasonal_analysis(
   y             = x,
   current_model = m_current,
-  use_fivebest  = TRUE,
+  use_fivebest  = FALSE,
+  max_specs     = 3,
+  include_history_top_n = 0,
   include_easter = "auto",
   engine        = "auto"
 )
@@ -83,13 +85,14 @@ Key differences compared to the “no baseline” case:
 When the purpose is to attribute an AICc difference specifically to ARIMA
 orders, hold the incumbent's selected transformation and regressors fixed:
 
-```{r incumbent-fixed, eval = FALSE}
+```{r incumbent-fixed}
 res_fixed <- auto_seasonal_analysis(
   y               = x,
   current_model   = m_current,
   comparison_mode = "incumbent_fixed",
   use_fivebest    = FALSE,
   max_specs       = 3,
+  include_history_top_n = 0,
   engine          = "x11"
 )
 
@@ -110,10 +113,10 @@ and outlier choices may vary with each candidate.
 
 You can use the full HTML report:
 
-```{r html-report-baseline, eval = FALSE}
+```{r html-report-baseline}
 tmp_file <- tempfile(fileext = ".html")
 sa_report_html(
-  y             = x,
+  y             = res,
   current_model = m_current,
   title         = "AirPassengers – baseline vs. seasight best",
   outfile       = tmp_file
@@ -197,10 +200,12 @@ res_td <- auto_seasonal_analysis(
   td_usertype    = "td",
   include_easter = "auto",
   engine         = "auto",
-  max_specs      = 3
+  use_fivebest   = FALSE,
+  max_specs      = 3,
+  include_history_top_n = 0
 )
 
-head(res_td$table)
+head(res_td$table[, c("model_label", "with_td", "td_name", "QS_p", "LB_p")])
 ```
 
 Key columns:
@@ -214,25 +219,39 @@ Key columns:
 If you have a moving holiday calendar (Diwali, Ramadan, Carnival, …) you can build
 a pulse regressor via `seasonal::genhol()` using `build_user_xreg()`:
 
-```{r td-genhol, eval = FALSE}
+For this example we simulate a monthly series covering the supplied holiday
+dates (2018–2024); these dates do not overlap the `AirPassengers` sample. The
+output illustrates the workflow, not evidence of actual holiday effects.
+
+```{r td-genhol}
+set.seed(123)
+month <- seq_len(84)
+y_holiday <- ts(
+  exp(4 + 0.01 * month + 0.15 * sin(2 * pi * month / 12) + rnorm(84, sd = 0.03)),
+  start = c(2018, 1), frequency = 12
+)
+
 diwali_dates <- as.Date(c(
   "2018-11-07","2019-10-27","2020-11-14","2021-11-04",
   "2022-10-24","2023-11-12","2024-11-01"
 ))
 
 td_hol <- build_user_xreg(
-  y = x,
+  y = y_holiday,
   holidays = list(diwali = list(dates = diwali_dates, start = -1, end = 1)),
   td_usertype = "holiday"
 )
 
 res_hol <- auto_seasonal_analysis(
-  y             = x,
-  current_model = m_current,
+  y             = y_holiday,
   td_candidates = td_hol,
   include_easter = "auto",
-  engine        = "auto"
+  engine        = "auto",
+  use_fivebest  = FALSE,
+  max_specs     = 3,
+  include_history_top_n = 0
 )
+res_hol$table[1, c("model_label", "with_td", "td_name", "QS_p", "LB_p")]
 ```
 
 ### 2.3 SEATS and “future” xreg values (why padding exists)

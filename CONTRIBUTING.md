@@ -45,6 +45,14 @@ that token.
 - Avoid unnecessary new dependencies.
 - Keep report/UI changes separate from core diagnostics logic when practical.
 
+## Public function names
+
+New seasonal-adjustment helpers should use the `sa_` prefix. The existing
+exports `auto_seasonal_analysis()`, `build_user_xreg()`, `extract_outliers()`
+and `probe_case()` retain their names for backwards compatibility. Renaming
+them solely for consistency would break existing scripts; the reference index
+groups these functions by their role in the workflow.
+
 ## Review readiness
 
 For peer-review readiness changes, consult:

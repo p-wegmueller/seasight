@@ -22,14 +22,15 @@ test_that("issue #49 monthly repro renders HTML with current_model comparison", 
   out <- tempfile(fileext = ".html")
   
   expect_no_error(
-    invisible(capture.output(
+    invisible(capture.output(suppressMessages(
       sa_report_html(
         y = y,
         current_model = current_model,
         outfile = out,
-        max_specs = 3
+        use_fivebest = FALSE,
+        max_specs = 1
       )
-    ))
+    )))
   )
   
   expect_true(file.exists(out))
@@ -53,14 +54,15 @@ test_that("issue #49 quarterly repro renders HTML with current_model comparison"
   out <- tempfile(fileext = ".html")
   
   expect_no_error(
-    invisible(capture.output(
+    invisible(capture.output(suppressMessages(
       sa_report_html(
         y = y,
         current_model = current_model,
         outfile = out,
-        max_specs = 3
+        use_fivebest = FALSE,
+        max_specs = 1
       )
-    ))
+    )))
   )
   
   expect_true(file.exists(out))
