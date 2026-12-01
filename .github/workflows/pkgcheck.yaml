@@ -1,10 +1,6 @@
 name: pkgcheck
 
 on:
-  workflow_run:
-    workflows: ["R-CMD-check.yaml"]
-    types: [completed]
-    branches: [main, master]
   workflow_dispatch:
 
 permissions:
@@ -12,11 +8,25 @@ permissions:
 
 jobs:
   pkgcheck:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
-      - uses: ropensci-review-tools/pkgcheck-action@main
+      - uses: actions/checkout@v4
+
+      - name: Run rOpenSci package checks
+        uses: docker://ghcr.io/ropensci-review-tools/pkgcheck-action:latest
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
-          post-to-issue: false
+          entrypoint: Rscript
+          args: .github/scripts/pkgcheck.R
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Upload pkgcheck results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pkgcheck-results
+          path: .pkgcheck
+          include-hidden-files: true
+          if-no-files-found: warn

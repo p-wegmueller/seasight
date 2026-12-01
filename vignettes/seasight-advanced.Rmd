@@ -357,7 +357,7 @@ incumbent evidence is missing or not comparable, it returns
 
 You can tune the thresholds via arguments such as
 
-```r
+~~~r
 sa_should_switch(
   res_td,
   thresholds = list(
@@ -370,7 +370,7 @@ sa_should_switch(
     max_dist_sa_mult = 1.25
   )
 )
-```
+~~~
 
 Use `details = TRUE` to retrieve the decision reason and supporting comparison
 metrics for logging or custom reports.
