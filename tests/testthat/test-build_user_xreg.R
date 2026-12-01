@@ -29,5 +29,5 @@ test_that("build_user_xreg preserves named holiday candidates", {
   expect_identical(names(td), c("diwali", "cny"))
   expect_identical(attr(td, "td_usertype"), "holiday")
   expect_true(all(vapply(td, inherits, logical(1), "ts")))
-  expect_true(all(vapply(td, length, integer(1)) == length(y)))
+  expect_true(all(lengths(td) == length(y)))
 })

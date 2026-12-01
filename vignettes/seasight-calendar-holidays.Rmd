@@ -12,7 +12,7 @@ knitr::opts_chunk$set(
   collapse = TRUE,
   comment = "#>",
   echo = TRUE,
-  eval = FALSE
+  message = FALSE
 )
 ```
 
@@ -37,6 +37,10 @@ generic bundled calendar can easily be wrong for a production series.
 
 For Easter, the simplest path is usually to let X-13 handle the effect through
 the model specification. `seasight` exposes this through `include_easter`.
+The searches below use three default ARIMA specifications and skip the
+additional `fivebestmdl()` search and revision-history calculations to keep the
+vignette quick to build. Set `include_history_top_n` above zero for revision
+diagnostics in a full model review.
 
 ```{r easter-built-in}
 library(seasight)
@@ -47,7 +51,10 @@ y <- AirPassengers
 res_easter <- auto_seasonal_analysis(
   y = y,
   include_easter = "auto",
-  engine = "auto"
+  engine = "auto",
+  use_fivebest = FALSE,
+  max_specs = 3,
+  include_history_top_n = 0
 )
 
 res_easter$table[1, c(
@@ -87,7 +94,10 @@ res_td <- auto_seasonal_analysis(
   td_candidates = list(length_of_month = td_len),
   td_usertype = "td",
   include_easter = "auto",
-  engine = "auto"
+  engine = "auto",
+  use_fivebest = FALSE,
+  max_specs = 3,
+  include_history_top_n = 0
 )
 
 res_td$table[1, c("model_label", "with_td", "td_name", "td_p", "score_100")]
@@ -103,7 +113,18 @@ effects or local events, use `build_user_xreg()`. Internally this uses
 `seasonal::genhol()` and then aligns the resulting regressor to the target
 series.
 
+Here we simulate a monthly series covering the supplied dates (2018–2024),
+which fall outside the `AirPassengers` sample. This demonstrates regressor
+alignment and candidate comparison, not an estimate of actual holiday effects.
+
 ```{r moving-holiday}
+set.seed(123)
+month <- seq_len(84)
+y_holiday <- ts(
+  exp(4 + 0.01 * month + 0.15 * sin(2 * pi * month / 12) + rnorm(84, sd = 0.03)),
+  start = c(2018, 1), frequency = 12
+)
+
 diwali_dates <- as.Date(c(
   "2018-11-07", "2019-10-27", "2020-11-14", "2021-11-04",
   "2022-10-24", "2023-11-12", "2024-11-01"
@@ -115,7 +136,7 @@ cny_dates <- as.Date(c(
 ))
 
 holiday_xreg <- build_user_xreg(
-  y = y,
+  y = y_holiday,
   holidays = list(
     diwali = list(dates = diwali_dates, start = -7, end = 0),
     lunar_new_year = list(dates = cny_dates, start = -3, end = 3)
@@ -126,10 +147,13 @@ holiday_xreg <- build_user_xreg(
 names(holiday_xreg)
 
 res_holiday <- auto_seasonal_analysis(
-  y = y,
+  y = y_holiday,
   td_candidates = holiday_xreg,
   include_easter = "auto",
-  engine = "auto"
+  engine = "auto",
+  use_fivebest = FALSE,
+  max_specs = 3,
+  include_history_top_n = 0
 )
 
 res_holiday$table[1, c(
@@ -151,10 +175,8 @@ candidate name, such as `diwali`, or `none`.
 
 ```{r report-with-holiday}
 sa_report_html(
-  y = y,
-  td_candidates = holiday_xreg,
-  include_easter = "auto",
-  title = "AirPassengers calendar-regressor example",
+  y = res_holiday,
+  title = "Simulated calendar-regressor example",
   outfile = tempfile(fileext = ".html")
 )
 ```

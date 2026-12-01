@@ -208,7 +208,7 @@ test_that("HTML report uses the scale-specific amplitude label", {
   output <- tempfile(fileext = ".html")
 
   expect_no_error(
-    invisible(capture.output(sa_report_html(y = result, outfile = output)))
+    invisible(capture.output(suppressMessages(sa_report_html(y = result, outfile = output))))
   )
   html <- paste(readLines(output, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
 

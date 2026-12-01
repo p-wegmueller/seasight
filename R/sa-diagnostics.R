@@ -235,7 +235,7 @@ sa_copyable_call <- function(m, x_expr, xreg_expr = NA,
   
   engine <- match.arg(engine)
   
-  cl <- seasonal::static(m)        # language: seas(...)
+  cl <- suppressMessages(seasonal::static(m, test = FALSE))
   stopifnot(is.call(cl))
   
   to_lang <- function(z) if (is.character(z)) str2lang(z) else z

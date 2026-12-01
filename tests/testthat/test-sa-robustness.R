@@ -60,7 +60,7 @@ test_that("top-candidates table exposes score_100 and orders by it descending", 
       rev_mae = c(0.1, 0.2, 0.3)
     )
   )
-  tag <- seasight:::sa_top_candidates_table(res, n = 3)
+  tag <- seasight::sa_top_candidates_table(res, n = 3)
   html <- as.character(tag)
   expect_match(html, "Score \\(0-100\\)")
   expect_lt(regexpr(">b<", html), regexpr(">c<", html))

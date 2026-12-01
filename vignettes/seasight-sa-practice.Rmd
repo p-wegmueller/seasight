@@ -12,7 +12,7 @@ vignette: >
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment  = "#>",
-  eval     = FALSE  # examples are for illustration; run interactively as needed
+  message  = FALSE
 )
 
 library(seasonal)
@@ -212,7 +212,10 @@ In this section we sketch how the international recommendations from
 Part I can be operationalised with **seasight**. The examples use the
 classic `AirPassengers` series for illustration, but the same workflow
 is intended for production series in national accounts and short-term
-statistics.
+statistics. The examples use three default ARIMA specifications and skip the
+additional `fivebestmdl()` search. The first search computes revision history
+for its highest-ranked candidate; later examples skip that calculation to keep
+the vignette quick to build.
 
 ### 3.1 Deciding whether to seasonally adjust
 
@@ -226,40 +229,34 @@ seasonality. In **seasight**, this decision is supported by:
 A typical first step is to run the automatic analysis without specifying
 a baseline model:
 
-```{r sa-auto-basic, eval = FALSE}
+```{r sa-auto-basic}
 y <- AirPassengers
 
 res <- auto_seasonal_analysis(
   y              = y,
   engine         = "auto",
+  use_fivebest   = FALSE,
   td_usertype    = "td",
   include_easter = "auto",
-  max_specs      = 3
+  max_specs      = 3,
+  include_history_top_n = 1
 )
 
 names(res)
-#> "best" "table" "specs_tried" "frequency" "transform"
-#> "weak_seasonality" "baseline" "seasonality"
 ```
 
 The `seasonality` component summarises the main evidence:
 
-```{r sa-auto-seasonality, eval = FALSE}
+```{r sa-auto-seasonality}
 res$seasonality$overall
-#> contains tests / calls such as:
-#> - call_overall     : "ADJUST", "BORDERLINE" or "DO_NOT_ADJUST"
-#> - share_ids        : share of candidates with identifiable seasonality
-#> - share_qsori      : share with QS evidence on the original series
-#> - share_m7_strong  : share with strong M7 evidence
 ```
 
 To connect this directly to a “do not adjust” rule, you can use the
 first row of the candidate table (the currently selected best model):
 
-```{r sa-do-not-adjust, eval = FALSE}
+```{r sa-do-not-adjust}
 best_row <- res$table[1, ]
 sa_is_do_not_adjust(best_row)
-#> TRUE / FALSE depending on weak seasonality, diagnostics, etc.
 ```
 
 In a production setting, this allows you to automate the triage between:
@@ -287,7 +284,7 @@ number of well-justified outliers. seasight supports this through:
 
 The candidate table can be inspected directly:
 
-```{r sa-candidate-table, eval = FALSE}
+```{r sa-candidate-table}
 head(res$table[
   ,
   c("model_label", "arima", "M7", "IDS", "QS_p", "LB_p", "rev_mae")
@@ -298,20 +295,20 @@ This lets you check at a glance:
 
 * the ARIMA structure (`arima`),
 * core diagnostics (`M7`, `IDS`, `QS_p`, `LB_p`),
-* and a simple revision metric (`rev_mae`) if revision data are
-  available.
+* and a mean absolute revision metric (`rev_mae`) for the candidate with computed
+  X-13 history; other rows show `NA`.
 
 For a more compact view, `sa_top_candidates_table()` produces a nicely
 formatted table (for R Markdown or HTML):
 
-```{r sa-top-candidates, eval = FALSE}
+```{r sa-top-candidates, results = "asis"}
 tab <- sa_top_candidates_table(res)
 tab
 ```
 
 To drill down into the selected best model, you can use:
 
-```{r sa-tests-best, eval = FALSE}
+```{r sa-tests-best}
 tests_best <- sa_tests_model(res$best)
 tests_best
 ```
@@ -350,46 +347,64 @@ This makes the “do we need calendar regressors?” question explicit and repro
 You can build these regressors yourself, or use the helper `build_user_xreg()`
 for *Genhol-style* moving-holiday pulses.
 
-```{r sa-auto-td, eval = FALSE}
-# Example 1: moving-holiday pulse (Diwali)
+The holiday dates below do not overlap the `AirPassengers` sample. We simulate
+a monthly series for 2018–2024 for this example; the output illustrates the
+workflow and is not an estimate of actual holiday effects.
+
+```{r sa-auto-td}
+set.seed(123)
+month <- seq_len(84)
+y_holiday <- ts(
+  exp(4 + 0.01 * month + 0.15 * sin(2 * pi * month / 12) + rnorm(84, sd = 0.03)),
+  start = c(2018, 1), frequency = 12
+)
+
 diwali_dates <- as.Date(c(
   "2018-11-07","2019-10-27","2020-11-14","2021-11-04",
   "2022-10-24","2023-11-12","2024-11-01"
 ))
 
 td <- build_user_xreg(
-  y = y,
+  y = y_holiday,
   holidays = list(diwali = list(dates = diwali_dates, start = -1, end = 1)),
   td_usertype = "holiday"
 )
 
 res_td <- auto_seasonal_analysis(
-  y              = y,
+  y              = y_holiday,
   engine         = "auto",
+  use_fivebest   = FALSE,
   td_candidates  = td,
   include_easter = "auto",
-  max_specs      = 3
+  max_specs      = 3,
+  include_history_top_n = 0
 )
 ```
 
 You can also pass precomputed regressors:
 
-```{r sa-auto-td-precomputed, eval = FALSE}
+```{r sa-auto-td-precomputed}
+dates <- seq(as.Date("1949-01-01"), by = "month", length.out = length(y))
+ndays <- vapply(dates, function(date) {
+  next_month <- seq(date, by = "month", length.out = 2)[2]
+  as.integer(next_month - date)
+}, integer(1))
+td_len <- ts(ndays - mean(ndays), start = start(y), frequency = frequency(y))
+
 td2 <- build_user_xreg(
   y = y,
-  td_candidates = list(
-    wd = wd_regressor,        # e.g. working-days regressor you computed externally
-    td = td_regressor         # e.g. trading-day contrast
-  ),
+  td_candidates = list(length_of_month = td_len),
   td_usertype = "td"
 )
 
 res_td2 <- auto_seasonal_analysis(
   y              = y,
   engine         = "auto",
+  use_fivebest   = FALSE,
   td_candidates  = td2,
   include_easter = "off",
-  max_specs      = 3
+  max_specs      = 3,
+  include_history_top_n = 0
 )
 ```
 
@@ -409,7 +424,7 @@ to avoid SEATS’ reliance on that internal forecast horizon.
 
 The result table tells you whether the winning model used an xreg, and which one:
 
-```{r sa-td-inspect, eval = FALSE}
+```{r sa-td-inspect}
 res_td$table[1, c(
   "model_label", "with_td", "td_name", "with_easter", "easter_window",
   "engine", "QS_p", "LB_p"
@@ -420,7 +435,7 @@ The first row records the selected treatment. The overall seasonality component
 records whether the series should be adjusted, reviewed as borderline, or left
 unadjusted:
 
-```{r sa-td-calls, eval = FALSE}
+```{r sa-td-calls}
 res_td$seasonality$overall$call_overall
 ```
 
@@ -445,7 +460,7 @@ closely monitored. seasight offers several tools for this:
 
 Suppose you already have a production model `m_current` for `y`:
 
-```{r sa-current-model, eval = FALSE}
+```{r sa-current-model}
 m_current <- seas(y,
   x11 = "",
   transform.function = "log",
@@ -456,32 +471,33 @@ m_current <- seas(y,
 
 You can pass this as a baseline to `auto_seasonal_analysis()`:
 
-```{r sa-auto-with-baseline, eval = FALSE}
+```{r sa-auto-with-baseline}
 res_baseline <- auto_seasonal_analysis(
   y              = y,
   current_model  = m_current,
   engine         = "auto",
+  use_fivebest   = FALSE,
   td_usertype    = "td",
   include_easter = "auto",
-  max_specs      = 3
+  max_specs      = 3,
+  include_history_top_n = 0
 )
 ```
 
 The result now contains both the new best model and information on the
 baseline. To decide whether a switch is warranted:
 
-```{r sa-switch-decision, eval = FALSE}
+```{r sa-switch-decision}
 sa_should_switch(res_baseline)
-#> "KEEP_CURRENT_MODEL" or "CHANGE_TO_NEW_MODEL"
 ```
 
 For a more detailed view, `sa_compare()` produces a structured
 comparison of baseline and best model, including diagnostics and aligned
 seasonally adjusted and seasonal-component series where available:
 
-```{r sa-compare, eval = FALSE}
+```{r sa-compare}
 cmp <- sa_compare(res_baseline, m_current)
-cmp
+cmp$decision
 cmp$summary
 ```
 
@@ -509,24 +525,19 @@ Two core tools are:
 
 To generate a report for the automatic analysis:
 
-```{r sa-report, eval = FALSE}
-sa_report_html(
-  res,
-  file = tempfile("AirPassengers_seasight_report-", fileext = ".html")
+```{r sa-report}
+report <- sa_report_html(
+  res_baseline,
+  current_model = m_current,
+  outfile = tempfile("AirPassengers_seasight_report-", fileext = ".html")
 )
-#> Opens an HTML report with:
-#> - key diagnostics
-#> - top candidates table
-#> - plots for original and seasonally adjusted series
-#> - (if baseline provided) comparison of best vs current model
+file.exists(report$report)
 ```
 
 To obtain a reproducible call for your chosen specification:
 
-```{r sa-copy-call, eval = FALSE}
+```{r sa-copy-call}
 sa_copyable_call(res$best, x_expr = "y")
-#> Returns a clean seas(...) call as text, ready to paste into your
-#> production scripts or metadata system.
 ```
 
 Together, these tools make it easier to:

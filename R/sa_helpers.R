@@ -402,7 +402,9 @@ NULL
   }
 
   static_call <- tryCatch(
-    seasonal::static(current_model, coef = FALSE, test = FALSE, evaluate = FALSE),
+    suppressMessages(seasonal::static(
+      current_model, coef = FALSE, test = FALSE, evaluate = FALSE
+    )),
     error = function(e) NULL
   )
   static_args <- if (is.call(static_call)) as.list(static_call) else list()
@@ -519,7 +521,7 @@ NULL
   # X-13: auto transform fails with nonpositive values
   if (identical(call_args$transform.function, "auto")) {
     yy <- as.numeric(y)
-    if (any(!is.finite(yy)) || any(yy <= 0, na.rm = TRUE)) {
+    if (!all(is.finite(yy)) || any(yy <= 0, na.rm = TRUE)) {
       call_args$transform.function <- "none"
     }
   }
@@ -981,12 +983,6 @@ build_user_xreg <- function(y,
   tibble::tibble(rev_mae = mean(abs(mx), na.rm = TRUE))
 }
 
-# Baseline distances
-.ts_align <- function(a, b) {
-  ix <- tsbox::ts_span(tsbox::ts_c(a), start = max(stats::start(a), stats::start(b)),
-                       end = min(stats::end(a), stats::end(b)))
-  list(a = tsbox::ts_pick(a, ix), b = tsbox::ts_pick(b, ix))
-}
 # Align an xreg ts to y and fill missing periods with `fill` (default 0).
 # Keeps column names and returns an mts with the same span as y.
 # Used for user-supplied calendar regressors (e.g., genhol()) where pulses
@@ -1255,7 +1251,7 @@ sa_align_regressor <- function(y, x) {
   
   nm <- names(td_candidates)
   if (is.null(nm)) nm <- rep("", length(td_candidates))
-  if (any(!nzchar(nm))) {
+  if (!all(nzchar(nm))) {
     idx <- which(!nzchar(nm))
     nm[idx] <- paste0("td", idx)
     names(td_candidates) <- nm
@@ -1328,7 +1324,7 @@ sa_align_regressor <- function(y, x) {
 # Robust transform label from a seas() object
 .transform_label <- function(m, fallback = NA_character_) {
   tf <- try({
-    cl <- seasonal::static(m)
+    cl <- suppressMessages(seasonal::static(m, test = FALSE))
     L  <- as.list(cl)
     v  <- L[["transform.function"]]
     if (is.symbol(v)) as.character(v) else if (is.character(v)) v else NA_character_
@@ -1360,15 +1356,6 @@ sa_align_regressor <- function(y, x) {
   )
 }
 
-# returns "seats" or "x11" (prefers SEATS when both are available)
-.engine_choice <- function(m) {
-  has_seats <- !inherits(try(seasonal::series(m, "seats.seasonal"), silent = TRUE), "try-error")
-  has_x11   <- !inherits(try(seasonal::series(m, "x11.seasonal"),   silent = TRUE), "try-error")
-  if (has_seats && !has_x11) "seats"
-  else if (has_x11 && !has_seats) "x11"
-  else if (has_seats && has_x11) "seats"
-  else "seats"
-}
 
 .engine_used <- function(m) {
   has_seats <- !inherits(try(seasonal::series(m, "seats.seasonal"), silent = TRUE), "try-error")
@@ -1376,7 +1363,7 @@ sa_align_regressor <- function(y, x) {
   if (has_seats) return("seats")
   if (has_x11)   return("x11")
   
-  cl  <- seasonal::static(m)
+  cl  <- suppressMessages(seasonal::static(m, test = FALSE))
   nms <- names(as.list(cl))
   if ("seats" %in% nms && !("x11" %in% nms)) return("seats")
   if ("x11"   %in% nms && !("seats" %in% nms)) return("x11")

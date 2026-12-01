@@ -345,7 +345,7 @@ auto_seasonal_analysis <- function(y,
     # prefer SEATS seasonal; fall back to X-11 seasonal if needed
     current_seasonal <- tryCatch(seasonal::series(current_model, "seats.seasonal"),
                                  error = function(e) NA)
-    if (inherits(current_seasonal, "try-error") || is.null(current_seasonal) || any(is.na(current_seasonal))) {
+    if (inherits(current_seasonal, "try-error") || is.null(current_seasonal) || anyNA(current_seasonal)) {
       current_seasonal <- tryCatch(seasonal::series(current_model, "x11.seasonal"), error = function(e) NULL)
     }
   }

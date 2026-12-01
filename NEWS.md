@@ -1,5 +1,19 @@
 # seasight 0.1.0
 
+## Review preparation
+
+- Evaluate vignette and README examples and display their computed output.
+  Bound demonstration searches, reuse fitted results in reports, and align
+  moving-holiday examples with simulated series covering the supplied dates.
+- Simplify website navigation and installation guidance, and document the
+  compatibility rationale for existing public function names.
+- Name regression-test files by topic and bound report-test searches while
+  retaining their assertions and coverage of automatic candidate generation.
+- Extract model metadata and copyable calls without redundant model refits or
+  routine console messages; reference-model outputs remain unchanged.
+- Remove two unused internal helpers and shadowed report-builder definitions;
+  retain the active report implementations and their rendered output.
+
 ## Submission-readiness update
 
 - Correct seasonal-amplitude scaling: log models now report the

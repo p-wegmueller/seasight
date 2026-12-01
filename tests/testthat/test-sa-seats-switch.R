@@ -126,7 +126,7 @@ test_that("a flagged SEATS winner is warned in summary and engine cards", {
   out <- tempfile(fileext = ".html")
 
   expect_no_error(
-    invisible(capture.output(sa_report_html(y = res, outfile = out)))
+    invisible(capture.output(suppressMessages(sa_report_html(y = res, outfile = out))))
   )
   html <- paste(readLines(out, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
   warning_count <- lengths(regmatches(
