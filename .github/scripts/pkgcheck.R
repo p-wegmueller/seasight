@@ -3,15 +3,19 @@
 report_dir <- ".pkgcheck"
 dir.create(report_dir, showWarnings = FALSE)
 
-Sys.setenv(PKGCACHE_HTTP_VERSION = "2")
-pak::lockfile_create(
-  "local::.",
-  lockfile = file.path(report_dir, "pkg.lock"),
-  dependencies = "all"
+cat("Installing dependencies (10-minute limit).\n")
+status <- system2(
+  "timeout",
+  c("--kill-after=30s", "10m", "Rscript", ".github/scripts/pkgcheck-install.R")
 )
-pak::lockfile_install(file.path(report_dir, "pkg.lock"))
-usethis::use_build_ignore(report_dir)
-pkgstats::ctags_install(sudo = TRUE)
+if (status %in% c(124L, 137L)) {
+  stop("Dependency installation exceeded 10 minutes; inspect the installation log.")
+}
+if (status != 0L) {
+  stop("Dependency installation failed (exit status ", status,
+       "); inspect the installation log.")
+}
+cat("Running full rOpenSci package checks.\n")
 
 check <- pkgcheck::pkgcheck()
 saveRDS(check, file.path(report_dir, "checks.rds"))
