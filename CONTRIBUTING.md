@@ -42,6 +42,8 @@ Run the `pkgcheck` workflow manually from GitHub Actions when preparing a
 review or submission. Its `pkgcheck-results` artifact contains the raw check
 object and Markdown reports. It retains the full rOpenSci checks; R CMD check,
 coverage, lint and website workflows continue to run automatically.
+Dependency installation has a 10-minute limit and uses HTTPS Ubuntu mirrors
+with bounded download timeouts and retries.
 
 ## Style conventions
 
