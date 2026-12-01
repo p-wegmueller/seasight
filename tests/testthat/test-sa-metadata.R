@@ -21,3 +21,30 @@ test_that("metadata and copyable calls do not refit fitted models", {
   expect_match(call, 'arima.model = "(0 1 1)(0 1 1)"', fixed = TRUE)
   expect_match(call, 'x11 = ""', fixed = TRUE)
 })
+
+test_that("engine metadata falls back to the stored call without refitting", {
+  testthat::local_mocked_bindings(
+    series = function(...) stop("Stored component is unavailable"),
+    static = function(x, test = TRUE, ...) {
+      if (isTRUE(test)) stop("Unexpected model refit")
+      message("Static call")
+      x$call
+    },
+    .package = "seasonal"
+  )
+  calls <- list(
+    x11 = quote(seas(AirPassengers, x11 = "")),
+    seats = quote(seas(AirPassengers, seats = "")),
+    both = quote(seas(AirPassengers, x11 = "", seats = "")),
+    neither = quote(seas(AirPassengers))
+  )
+
+  expect_silent(engines <- vapply(calls, function(cl) {
+    model <- structure(list(call = cl), class = "seas")
+    seasight:::.engine_used(model)
+  }, character(1)))
+  expect_identical(
+    engines,
+    c(x11 = "x11", seats = "seats", both = "unknown", neither = "unknown")
+  )
+})

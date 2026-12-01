@@ -170,7 +170,9 @@ Instead you can build generic regressors yourself and pass them in.
 
 The holiday dates below fall outside the `AirPassengers` sample. We therefore
 use a simulated monthly series for 2018–2024 to demonstrate alignment and model
-fitting. It is an illustration, not an estimate of actual holiday effects.
+fitting. This example holds ARIMA at the first default specification while
+comparing calendar and engine choices. It is an illustration, not an estimate
+of actual holiday effects.
 
 ```{r td-candidates}
 set.seed(123)
@@ -193,7 +195,7 @@ td <- build_user_xreg(
 
 res_td <- auto_seasonal_analysis(
   y_holiday, td_candidates = td, engine = "auto",
-  use_fivebest = FALSE, max_specs = 3,
+  use_fivebest = FALSE, max_specs = 1,
   include_history_top_n = 0
 )
 res_td$table[1, c("model_label", "with_td", "td_name", "QS_p", "LB_p")]

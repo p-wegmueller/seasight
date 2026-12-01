@@ -46,9 +46,9 @@ their Easter, SEATS-switch and comparison-mode reporting. Every retained
 namespace function has the same formals and body; four table/rationale fixtures
 and two complete HTML reports matched byte for byte before and after removal.
 
-The remaining 152 Jarl findings are intentional test cases:
+The remaining 154 Jarl findings are intentional test cases:
 
-- 151 uses of `seasight:::` access internal helpers without exporting them.
+- 153 uses of `seasight:::` access internal helpers without exporting them.
   The test that accesses an exported function now uses `seasight::`.
 - One duplicated argument constructs a list with duplicate names to verify
   that invalid regressor input is rejected.

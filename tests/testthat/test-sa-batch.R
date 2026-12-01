@@ -94,3 +94,27 @@ test_that("probe_case writes via report_fun and returns normalized path", {
   expect_true(file.exists(out))
   expect_equal(p, normalizePath(out, mustWork = FALSE))
 })
+
+test_that("sa_batch_run generates IDs for unnamed and partially named series", {
+  fake_report <- function(y, outfile, ...) {
+    writeLines(as.character(length(y)), outfile)
+    invisible(list(report = outfile))
+  }
+  cases <- list(
+    unnamed = list(1:3, 4:6),
+    partial = stats::setNames(list(1:3, 4:6), c("given", ""))
+  )
+
+  for (name in names(cases)) {
+    out <- sa_batch_run(
+      series = cases[[name]],
+      out_dir = fixture_tempdir(paste0("seasight-batch-ids-", name)),
+      resume = FALSE,
+      report_fun = fake_report
+    )
+
+    expect_identical(out$id, c("series1", "series2"))
+    expect_identical(out$status, c("ok", "ok"))
+    expect_true(all(file.exists(out$outfile)))
+  }
+})
