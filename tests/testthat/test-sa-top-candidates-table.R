@@ -38,3 +38,26 @@ test_that("sa_top_candidates_table injects shared chip CSS classes", {
   expect_match(html, "\\.chip-best", perl = TRUE)
   expect_match(html, "\\.chip-prev", perl = TRUE)
 })
+
+test_that("top candidates table highlights a precomputed current-model row", {
+  fit_calls <- 0L
+  testthat::local_mocked_bindings(
+    seas = function(...) {
+      fit_calls <<- fit_calls + 1L
+      stop("Unexpected model estimation")
+    },
+    .package = "seasonal"
+  )
+  tbl <- tibble::tibble(
+    model_label = c("best", "current"),
+    arima = c("(0 1 1)(0 1 1)", "(1 1 1)(0 1 1)"),
+    score_100 = c(90, 80)
+  )
+
+  expect_silent(node <- sa_top_candidates_table(list(table = tbl), n = 2))
+  html <- htmltools::renderTags(node)$html
+
+  expect_match(html, '<tr class="row-best">\\s*<td>best</td>', perl = TRUE)
+  expect_match(html, '<tr class="row-prev">\\s*<td>current</td>', perl = TRUE)
+  expect_identical(fit_calls, 0L)
+})

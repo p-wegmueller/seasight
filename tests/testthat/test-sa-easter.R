@@ -156,3 +156,36 @@ test_that("report shows actual Easter inclusion and selected window", {
   expect_match(rationale_html, "with easter[8]", fixed = TRUE)
   expect_match(rationale_html, "without Easter", fixed = TRUE)
 })
+
+test_that("selection rationale identifies the runner-up Easter window", {
+  fit_calls <- 0L
+  testthat::local_mocked_bindings(
+    seas = function(...) {
+      fit_calls <<- fit_calls + 1L
+      stop("Unexpected model estimation")
+    },
+    .package = "seasonal"
+  )
+  tbl <- tibble::tibble(
+    model_label = c("best", "runner"),
+    arima = c("(0 1 1)(0 1 1)", "(1 1 1)(0 1 1)"),
+    with_td = c(FALSE, FALSE),
+    with_easter = c(FALSE, TRUE),
+    easter_window = c(NA_integer_, 13L),
+    score_100 = c(90, 80)
+  )
+  res <- structure(list(table = tbl), class = "auto_seasonal_analysis")
+
+  expect_silent(node <- seasight:::.build_selection_rationale(res))
+  html <- htmltools::renderTags(node)$html
+
+  expect_match(html, paste0(
+    "The chosen specification is <code>ARIMA (0 1 1)(0 1 1)</code> ",
+    "without TD and without Easter"
+  ), fixed = TRUE)
+  expect_match(html, paste0(
+    "Runner-up: <code>ARIMA (1 1 1)(0 1 1)</code> ",
+    "without TD and with easter[13]."
+  ), fixed = TRUE)
+  expect_identical(fit_calls, 0L)
+})
